@@ -1,0 +1,29 @@
+:root{--tinta:#1b1b2f;--suave:#5d5d75;--linea:#e7e7ef;--fondo:#f6f6fa;--naranja:#ff5a36;--azul:#3a86ff;--verde:#1fa971;--oro:#e0a100}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:var(--fondo);line-height:1.65}
+header{background:linear-gradient(135deg,#1b1b2f 0%,#2d1f63 60%,#3a2a85 100%);color:#fff;padding:40px 16px 56px}
+header .c{max-width:860px;margin:0 auto}
+header h1{margin:0 0 6px;font-size:clamp(26px,5vw,38px);line-height:1.2}
+header p{margin:0;color:#d9d6f5;max-width:640px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+nav a{color:#fff;text-decoration:none;border:1px solid #ffffff40;border-radius:999px;padding:6px 14px;font-size:15px}
+nav a:hover,nav a[aria-current]{background:#ffffff1f}
+main{max-width:860px;margin:-32px auto 40px;padding:0 16px}
+.card{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:24px;margin-bottom:16px}
+.card h2{margin-top:0;font-size:22px}
+h3{font-size:17px;margin:22px 0 4px}
+.marcas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:8px 0}
+.marca{border-radius:12px;padding:16px;color:#fff}
+.marca b{display:block;font-size:17px}
+.marca span{font-size:14px;opacity:.92}
+.m1{background:linear-gradient(135deg,#ff5a36,#ff8a3d)}
+.m2{background:linear-gradient(135deg,#1fa971,#2bd18e)}
+.m3{background:linear-gradient(135deg,#3a86ff,#6aa5ff)}
+.redes{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.redes li{background:var(--fondo);border:1px solid var(--linea);border-radius:999px;padding:4px 12px;font-size:14px}
+.meta{color:var(--suave);font-size:14px}
+.idioma{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--suave);border:1px solid var(--linea);border-radius:6px;padding:2px 8px;margin-bottom:8px}
+a{color:#2b5fd9}
+footer{max-width:860px;margin:0 auto 40px;padding:0 16px;color:var(--suave);font-size:14px}
+code{background:var(--fondo);padding:2px 6px;border-radius:6px;word-break:break-all}
