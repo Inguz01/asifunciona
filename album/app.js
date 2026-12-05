@@ -50,25 +50,24 @@ function inicio() {
     if (d.inset) return `<g class="dp ins" data-c="88" style="--c:${colorDep(d.c, f)}"><rect x="4" y="4" width="76" height="134" rx="6"></rect><path d="${d.d}"></path>${tip}<text x="42" y="132" class="sa">San Andrés</text></g>`;
     return `<path class="dp" data-c="${d.c}" style="fill:${colorDep(d.c, f)}" d="${d.d}">${tip}</path>`;
   }).join('');
-  const etiquetas = deps.filter((d) => !d.inset && (d.disp > 0 || d.tengo > 0)).map((d) => `<text x="${d.lx}" y="${d.ly}">${pctTxt(d.tengo / d.total)}</text>`).join('');
+  const etiquetas = deps.filter((d) => !d.inset && (d.disp > 0 || d.tengo > 0)).map((d) => `<text class="pct" x="${d.lx}" y="${d.ly}">${pctTxt(d.tengo / d.total)}</text>`).join('');
   const rot = A.rot.map((r) => `<text class="${r.cl}" x="${r.x}" y="${r.y}">${esc(r.t)}</text>`).join('');
   const fpais = tengo / total;
   const abiertos = deps.filter((d) => d.disp > 0);
   const pronto = deps.filter((d) => d.disp === 0).sort((a, b) => a.n.localeCompare(b.n, 'es'));
   const tarjeta = (d) => `<button class="dep ${d.disp ? '' : 'pronto'}" data-c="${d.c}"><b>${esc(d.n)}${d.disp ? '' : ''}</b>
-    <span>${d.tengo} de ${d.total} láminas${d.disp ? ` · ${d.disp} con video` : ' · próximamente'}</span>
+    <span>${d.tengo} de ${d.total}</span>
     <div class="barrita"><i style="width:${(d.tengo / d.total) * 100}%"></i></div></button>`;
   vista.innerHTML = `
   <section class="tarjeta">
     <div class="total"><div class="num">${fmt(tengo)} <small>de ${fmt(total)} láminas</small></div></div>
     <div class="barrita"><i style="width:${Math.max(pct, tengo ? 1 : 0)}%"></i></div>
-    <p class="ayuda">Cada video de Pueblo a Pueblo trae un <b>código de sobre</b> al final. Escríbelo en <b>Abrir sobre</b> y se pega la lámina de ese pueblo. Ya hay ${disp} pueblos con video.</p>
+    <p class="ayuda">Cada video de Pueblo a Pueblo trae un <b>código de sobre</b> al final. Escríbelo en <b>Abrir sobre</b> y se pega la lámina de ese pueblo.</p>
   </section>
   <div id="inst"></div>
   <section class="tarjeta mapa-col">
     <svg class="mapa" viewBox="${A.vb}" role="img" aria-label="Mapa de Colombia por departamentos"><rect class="mar" width="100%" height="100%"></rect><path class="vec" d="${A.ctx}"></path>${rot}${paths}${etiquetas}</svg>
     <div class="pais"><div class="anillo" style="--p:${Math.max(fpais * 100, tengo ? 1 : 0)}"><b>${pctTxt(fpais)}</b></div><span>de Colombia</span></div>
-    <div class="leyenda"><span>Cada departamento toma su color a medida que lo llenas:</span><span><i style="background:${colorDep('23', 0)}"></i>Vacío</span><span><i style="background:${colorDep('23', 0.5)}"></i>A la mitad</span><span><i style="background:${colorDep('23', 1)}"></i>Completo</span></div>
   </section>
   <h2>La chiva ya pasó por aquí</h2>
   <div class="lista">${abiertos.map(tarjeta).join('')}</div>
@@ -109,7 +108,7 @@ async function verDepto(c) {
   <section class="tarjeta">
     ${res ? `<p class="resena">${esc(res)}</p>` : ''}
     <div class="barrita"><i style="width:${(tengo / info.total) * 100}%"></i></div>
-    <p class="ayuda"><b>${tengo}</b> de ${info.total} municipios · ${dispDepto(c)} ya tienen video</p>
+    <p class="ayuda"><b>${tengo}</b> de ${info.total}</p>
     <div class="botones">${tengo ? '<button class="bt" id="compartir">📤 Compartir mi avance</button>' : ''}</div>
   </section>
   <section class="tarjeta"><svg class="mapa dep" viewBox="${D.vb}" role="img" aria-label="Mapa de ${esc(info.n)}"><rect class="mar" width="100%" height="100%"></rect>${D.ctx ? `<path class="vec" d="${D.ctx}"></path>` : ''}${mapa}</svg></section>
