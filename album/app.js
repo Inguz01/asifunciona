@@ -22,14 +22,13 @@ function cuentaDepto(c) {
 }
 function dispDepto(c) { return Object.keys(A.laminas).filter((k) => k.slice(0, 2) === c).length; }
 
-const PARADAS = [[0, [255, 205, 80]], [0.5, [245, 150, 30]], [0.99, [232, 89, 12]], [1, [46, 157, 79]]];
-function colorPct(f, disp) {
-  if (f <= 0) return disp ? '#ffe39a' : '#fdf8ec';
-  for (let i = 1; i < PARADAS.length; i++) {
-    const [b, cb] = PARADAS[i], [a, ca] = PARADAS[i - 1];
-    if (f <= b) { const t = (f - a) / (b - a || 1); return `rgb(${ca.map((v, k) => Math.round(v + (cb[k] - v) * t)).join(',')})`; }
-  }
-  return 'rgb(46,157,79)';
+// Cada departamento tiene su color: empieza suave (pastel) y se vuelve fuerte a medida que se llena.
+const COLORES = {'05':'#2e9d4f','08':'#e53935','11':'#8e24aa','13':'#f9a825','15':'#1e88e5','17':'#00897b','18':'#7cb342','19':'#5e35b1','20':'#fb8c00','23':'#43a047','25':'#c0ca33','27':'#00acc1','41':'#d81b60','44':'#ff7043','47':'#3949ab','50':'#8bc34a','52':'#6d4c41','54':'#f4511e','63':'#26a69a','66':'#ec407a','68':'#ab47bc','70':'#039be5','73':'#ffb300','76':'#e91e63','81':'#9ccc65','85':'#ffa726','86':'#66bb6a','88':'#29b6f6','91':'#2e7d32','94':'#00838f','95':'#558b2f','97':'#00695c','99':'#ef6c00'};
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function colorDep(c, f) {
+  const base = rgb(COLORES[c] || '#f0b400');
+  const t = 0.18 + 0.82 * Math.min(1, f);  // 18 % de intensidad vacío, 100 % lleno
+  return `rgb(${base.map((v) => Math.round(255 + (v - 255) * t)).join(',')})`;
 }
 const pctTxt = (f) => (f > 0 && f < 0.01 ? '<1' : Math.round(f * 100)) + ' %';
 function barra(t, sub, atras) {
@@ -48,8 +47,8 @@ function inicio() {
   const paths = deps.map((d) => {
     const f = d.tengo / d.total;
     const tip = `<title>${esc(d.n)}: ${pctTxt(f)}</title>`;
-    if (d.inset) return `<g class="dp ins" data-c="88" style="--c:${colorPct(f, d.disp)}"><rect x="4" y="4" width="76" height="134" rx="6"></rect><path d="${d.d}"></path>${tip}<text x="42" y="132" class="sa">San Andrés</text></g>`;
-    return `<path class="dp" data-c="${d.c}" style="fill:${colorPct(f, d.disp)}" d="${d.d}">${tip}</path>`;
+    if (d.inset) return `<g class="dp ins" data-c="88" style="--c:${colorDep(d.c, f)}"><rect x="4" y="4" width="76" height="134" rx="6"></rect><path d="${d.d}"></path>${tip}<text x="42" y="132" class="sa">San Andrés</text></g>`;
+    return `<path class="dp" data-c="${d.c}" style="fill:${colorDep(d.c, f)}" d="${d.d}">${tip}</path>`;
   }).join('');
   const etiquetas = deps.filter((d) => !d.inset && (d.disp > 0 || d.tengo > 0)).map((d) => `<text x="${d.lx}" y="${d.ly}">${pctTxt(d.tengo / d.total)}</text>`).join('');
   const rot = A.rot.map((r) => `<text class="${r.cl}" x="${r.x}" y="${r.y}">${esc(r.t)}</text>`).join('');
@@ -69,7 +68,7 @@ function inicio() {
   <section class="tarjeta mapa-col">
     <svg class="mapa" viewBox="${A.vb}" role="img" aria-label="Mapa de Colombia por departamentos"><rect class="mar" width="100%" height="100%"></rect><path class="vec" d="${A.ctx}"></path>${rot}${paths}${etiquetas}</svg>
     <div class="pais"><div class="anillo" style="--p:${Math.max(fpais * 100, tengo ? 1 : 0)}"><b>${pctTxt(fpais)}</b></div><span>de Colombia</span></div>
-    <div class="leyenda"><span><i style="background:#fdf8ec;border:1px solid #c9b58f"></i>Sin video aún</span><span><i style="background:#ffe39a"></i>Con video</span><span><i style="background:linear-gradient(90deg,#ffcd50,#f5961e,#e8590c)"></i>Llenándose</span><span><i style="background:#2e9d4f"></i>Completo</span></div>
+    <div class="leyenda"><span>Cada departamento toma su color a medida que lo llenas:</span><span><i style="background:${colorDep('23', 0)}"></i>Vacío</span><span><i style="background:${colorDep('23', 0.5)}"></i>A la mitad</span><span><i style="background:${colorDep('23', 1)}"></i>Completo</span></div>
   </section>
   <h2>La chiva ya pasó por aquí</h2>
   <div class="lista">${abiertos.map(tarjeta).join('')}</div>
