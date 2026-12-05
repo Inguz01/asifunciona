@@ -22,6 +22,16 @@ function cuentaDepto(c) {
 }
 function dispDepto(c) { return Object.keys(A.laminas).filter((k) => k.slice(0, 2) === c).length; }
 
+const PARADAS = [[0, [255, 205, 80]], [0.5, [245, 150, 30]], [0.99, [232, 89, 12]], [1, [46, 157, 79]]];
+function colorPct(f, disp) {
+  if (f <= 0) return disp ? '#ffe39a' : '#fdf8ec';
+  for (let i = 1; i < PARADAS.length; i++) {
+    const [b, cb] = PARADAS[i], [a, ca] = PARADAS[i - 1];
+    if (f <= b) { const t = (f - a) / (b - a || 1); return `rgb(${ca.map((v, k) => Math.round(v + (cb[k] - v) * t)).join(',')})`; }
+  }
+  return 'rgb(46,157,79)';
+}
+const pctTxt = (f) => (f > 0 && f < 0.01 ? '<1' : Math.round(f * 100)) + ' %';
 function barra(t, sub, atras) {
   $('#tit').textContent = t; $('#sub').textContent = sub; $('#atras').hidden = !atras;
 }
@@ -36,11 +46,14 @@ function inicio() {
   const pct = (tengo / total) * 100;
   const deps = A.deptos.map((d) => ({ ...d, tengo: cuentaDepto(d.c), disp: dispDepto(d.c) }));
   const paths = deps.map((d) => {
-    const cl = d.tengo > 0 ? 'lleno' : d.disp > 0 ? 'abierto' : '';
-    if (d.c === '88') return `<rect class="dp ${cl}" data-c="88" x="8" y="12" width="96" height="34" rx="8"></rect><text x="56" y="34" class="sa">San Andrés</text>`;
-    return `<path class="dp ${cl}" data-c="${d.c}" d="${d.d}"><title>${esc(d.n)}</title></path>`;
+    const f = d.tengo / d.total;
+    const tip = `<title>${esc(d.n)}: ${pctTxt(f)}</title>`;
+    if (d.inset) return `<g class="dp ins" data-c="88" style="--c:${colorPct(f, d.disp)}"><rect x="4" y="4" width="76" height="134" rx="6"></rect><path d="${d.d}"></path>${tip}<text x="42" y="132" class="sa">San Andrés</text></g>`;
+    return `<path class="dp" data-c="${d.c}" style="fill:${colorPct(f, d.disp)}" d="${d.d}">${tip}</path>`;
   }).join('');
-  const etiquetas = deps.filter((d) => d.disp > 0).map((d) => `<text x="${d.lx}" y="${d.ly}">${d.tengo}/${d.total}</text>`).join('');
+  const etiquetas = deps.filter((d) => !d.inset && (d.disp > 0 || d.tengo > 0)).map((d) => `<text x="${d.lx}" y="${d.ly}">${pctTxt(d.tengo / d.total)}</text>`).join('');
+  const rot = A.rot.map((r) => `<text class="${r.cl}" x="${r.x}" y="${r.y}">${esc(r.t)}</text>`).join('');
+  const fpais = tengo / total;
   const abiertos = deps.filter((d) => d.disp > 0);
   const pronto = deps.filter((d) => d.disp === 0).sort((a, b) => a.n.localeCompare(b.n, 'es'));
   const tarjeta = (d) => `<button class="dep ${d.disp ? '' : 'pronto'}" data-c="${d.c}"><b>${esc(d.n)}${d.disp ? '' : ''}</b>
@@ -53,7 +66,11 @@ function inicio() {
     <p class="ayuda">Cada video de Pueblo a Pueblo trae un <b>código de sobre</b> al final. Escríbelo en <b>Abrir sobre</b> y se pega la lámina de ese pueblo. Ya hay ${disp} pueblos con video.</p>
   </section>
   <div id="inst"></div>
-  <section class="tarjeta"><svg class="mapa" viewBox="${A.vb}" role="img" aria-label="Mapa de Colombia por departamentos">${paths}${etiquetas}</svg></section>
+  <section class="tarjeta mapa-col">
+    <svg class="mapa" viewBox="${A.vb}" role="img" aria-label="Mapa de Colombia por departamentos"><rect class="mar" width="100%" height="100%"></rect><path class="vec" d="${A.ctx}"></path>${rot}${paths}${etiquetas}</svg>
+    <div class="pais"><div class="anillo" style="--p:${Math.max(fpais * 100, tengo ? 1 : 0)}"><b>${pctTxt(fpais)}</b></div><span>de Colombia</span></div>
+    <div class="leyenda"><span><i style="background:#fdf8ec;border:1px solid #c9b58f"></i>Sin video aún</span><span><i style="background:#ffe39a"></i>Con video</span><span><i style="background:linear-gradient(90deg,#ffcd50,#f5961e,#e8590c)"></i>Llenándose</span><span><i style="background:#2e9d4f"></i>Completo</span></div>
+  </section>
   <h2>La chiva ya pasó por aquí</h2>
   <div class="lista">${abiertos.map(tarjeta).join('')}</div>
   <h2>Próximamente</h2>
@@ -74,10 +91,12 @@ async function verDepto(c) {
   const m = mias();
   const tengo = cuentaDepto(c);
   const res = RESENAS[c];
+  const vbw = +D.vb.split(' ')[2];
+  const fs = Math.max(8, Math.min(16, vbw / (D.m.length > 60 ? 70 : 45)));
   const mapa = D.m.map((x) => {
     const cl = m[x.c] ? 'mia' : A.laminas[x.c] ? 'disp' : '';
     return `<path class="mp ${cl}" id="p${x.c}" d="${x.d}"><title>${x.num}. ${esc(x.n)}</title></path>`;
-  }).join('');
+  }).join('') + D.m.map((x) => `<text class="nm${m[x.c] ? ' mia' : ''}" x="${x.lx}" y="${x.ly}" style="font-size:${fs}px">${x.num}</text>`).join('');
   const lams = D.m.map((x) => {
     const cap = info.cap === x.c ? '<span class="cap" title="Capital">⭐</span>' : '';
     if (m[x.c]) {
@@ -94,7 +113,7 @@ async function verDepto(c) {
     <p class="ayuda"><b>${tengo}</b> de ${info.total} municipios · ${dispDepto(c)} ya tienen video</p>
     <div class="botones">${tengo ? '<button class="bt" id="compartir">📤 Compartir mi avance</button>' : ''}</div>
   </section>
-  <section class="tarjeta"><svg class="mapa dep" viewBox="${D.vb}" role="img" aria-label="Mapa de ${esc(info.n)}">${mapa}</svg></section>
+  <section class="tarjeta"><svg class="mapa dep" viewBox="${D.vb}" role="img" aria-label="Mapa de ${esc(info.n)}"><rect class="mar" width="100%" height="100%"></rect>${D.ctx ? `<path class="vec" d="${D.ctx}"></path>` : ''}${mapa}</svg></section>
   <div class="laminas">${lams}</div>`;
   vista.querySelectorAll('.lam').forEach((el) => el.addEventListener('click', () => verLamina(c, el.dataset.m)));
   vista.querySelectorAll('.mp').forEach((el) => el.addEventListener('click', () => verLamina(c, el.id.slice(1))));

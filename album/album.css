@@ -19,9 +19,22 @@ main{max-width:760px;margin:0 auto;padding:12px}
 .ayuda{font-size:14px;color:var(--cafe2);margin:8px 0 0;line-height:1.45}
 .mapa{width:100%;height:auto;display:block;touch-action:manipulation}
 .mapa path{stroke:#fff;stroke-width:1.2;stroke-linejoin:round}
-.mapa .dp{fill:#e4d6ba;cursor:pointer}
-.mapa .dp.abierto{fill:#f7d98a}
-.mapa .dp.lleno{fill:var(--oro)}
+.mapa .dp{cursor:pointer;stroke:#b39a70;stroke-width:.7}
+.mapa .mar{fill:#cfe8f1}
+.mapa .vec{fill:#e5ddcc;stroke:#cfc3aa;stroke-width:.6}
+.mapa .ins rect{fill:#cfe8f1;stroke:var(--cafe2);stroke-width:1;stroke-dasharray:3 2}
+.mapa .ins path{fill:var(--c);stroke:var(--cafe);stroke-width:.8}
+.mapa text.mar,.mapa text.pais{font-weight:600;stroke-width:0;font-style:italic}
+.mapa text.mar{fill:#5a8ea3;font-size:12px}
+.mapa text.pais{fill:#a99b80;font-size:11px}
+.mapa text.nm{font-weight:800;fill:var(--cafe);stroke:#fff;stroke-width:2.5px}
+.mapa text.nm.mia{fill:#fff;stroke:var(--cafe)}
+.mapa-col{position:relative}
+.pais{position:absolute;top:22px;right:20px;text-align:center;font-size:12px;font-weight:700;color:var(--cafe2)}
+.anillo{width:78px;height:78px;border-radius:50%;background:conic-gradient(var(--oro) calc(var(--p)*1%),#e6dac3 0);display:grid;place-items:center;margin:0 auto 4px}
+.anillo b{width:60px;height:60px;border-radius:50%;background:var(--crema2);display:grid;place-items:center;font-size:16px;color:var(--cafe)}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--cafe2);margin-top:8px}
+.leyenda i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .mapa .dp:active{opacity:.7}
 .mapa text.sa{font-size:12px;stroke-width:0}
 .mapa.dep{max-height:62vh}
@@ -37,7 +50,7 @@ h2{font-size:15px;margin:16px 4px 8px;text-transform:uppercase;letter-spacing:.0
 .mp.disp{fill:#f7d98a}
 .mp.mia{fill:var(--oro)}
 .mp.sel{fill:var(--rojo)}
-.mapa .mp{stroke:var(--cafe2);stroke-width:.8}
+.mapa .mp{stroke:var(--cafe2);stroke-width:.7;cursor:pointer}
 .laminas{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 .lam{position:relative;aspect-ratio:3/4;border-radius:10px;border:2px dashed #b9a37c;background:#fffaf0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;color:var(--cafe2);overflow:hidden}
 .lam .n{font-size:28px;font-weight:800;color:#c9b58f}
