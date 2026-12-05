@@ -98,8 +98,7 @@ async function verDepto(c) {
   const lams = D.m.map((x) => {
     const cap = info.cap === x.c ? '<span class="cap" title="Capital">⭐</span>' : '';
     if (m[x.c]) {
-      return `<button class="lam mia" data-m="${x.c}"><img src="laminas/${x.c}.jpg" alt="" loading="lazy"><span class="num-lam">${x.num}</span>${cap}
-        <div class="pie-lam"><span class="nom">${esc(x.n)}</span></div></button>`;
+      return `<button class="lam mia" data-m="${x.c}"><img src="laminas/${x.c}.jpg" alt="${x.num}. ${esc(x.n)}" loading="lazy"></button>`;
     }
     const cl = A.laminas[x.c] ? 'disp' : '';
     return `<button class="lam ${cl}" data-m="${x.c}">${cap}<span class="n">${x.num}</span><span class="nom">${esc(x.n)}</span></button>`;
@@ -127,7 +126,7 @@ async function verLamina(c, mp) {
   document.querySelectorAll('.mp.sel').forEach((e) => e.classList.remove('sel'));
   const p = document.getElementById('p' + mp); if (p) p.classList.add('sel');
   if (tengo) {
-    abrirModal(`<div class="sobre abre"><div class="carta" style="animation:none;transform:none"><img src="laminas/${mp}.jpg" alt=""><div>${x.num}. ${esc(x.n)}</div></div></div>
+    abrirModal(`<div class="sobre abre"><div class="carta" style="animation:none;transform:none"><img src="laminas/${mp}.jpg" alt="${x.num}. ${esc(x.n)}"></div></div>
       <div class="botones" style="justify-content:center"><a class="bt" href="${l.v}" target="_blank" rel="noopener">▶ Ver el video</a></div>`);
   } else if (l) {
     abrirModal(`<h3 id="mTit">${x.num}. ${esc(x.n)}</h3><p>Esta lámina ya salió. El código del sobre está al final del video de ${esc(x.n)}.</p>
@@ -165,7 +164,7 @@ function abrirSobre(pre = '') {
     const x = D.m.find((y) => y.c === mp);
     const dn = A.deptos.find((d) => d.c === mp.slice(0, 2)).n;
     abrirModal(`<div class="sobre" id="sb"><div class="paq"><img src="icono-192.png" alt="">SOBRE<br><small>Pueblo a Pueblo</small></div>
-      <div class="carta"><img src="laminas/${mp}.jpg" alt=""><div>${x.num}. ${esc(x.n)}</div></div></div>
+      <div class="carta"><img src="laminas/${mp}.jpg" alt="${x.num}. ${esc(x.n)}"></div></div>
       <h3 id="mTit">${repetida ? '¡Repetida! Ya la tenías' : `¡Pegaste ${esc(x.n)}!`}</h3>
       <p>${esc(dn)}: ${cuentaDepto(mp.slice(0, 2))} de ${A.deptos.find((d) => d.c === mp.slice(0, 2)).total} láminas.</p>
       <div class="botones" style="justify-content:center"><button class="bt" id="irD">Ver mi álbum de ${esc(dn)}</button></div>`);
@@ -182,7 +181,7 @@ async function compartir(c) {
   const D = await depto(c);
   const m = mias();
   const mis = D.m.filter((x) => m[x.c]);
-  const W = 1080, H = 1350;
+  const W = 1080, H = 1600;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
   g.fillStyle = '#f2e3c6'; g.fillRect(0, 0, W, H);
@@ -196,12 +195,7 @@ async function compartir(c) {
   const imgs = await Promise.all(mis.slice(0, max).map((x) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `laminas/${x.c}.jpg`; })));
   imgs.forEach((im, i) => {
     const x = pad + (i % cols) * (cw + gap), y = 270 + Math.floor(i / cols) * (ch + gap);
-    g.fillStyle = '#fff'; g.fillRect(x - 6, y - 6, cw + 12, ch + 12);
-    if (im) { const s = Math.min(im.width, im.height * 3 / 4); g.drawImage(im, (im.width - s) / 2, (im.height - s * 4 / 3) / 2 > 0 ? (im.height - s * 4 / 3) / 2 : 0, s, Math.min(im.height, s * 4 / 3), x, y, cw, ch); }
-    g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x, y + ch - 52, cw, 52);
-    g.fillStyle = '#fff'; g.font = '700 26px system-ui,sans-serif'; g.textAlign = 'center';
-    const n = mis[i].n.length > 16 ? mis[i].n.slice(0, 15) + '…' : mis[i].n;
-    g.fillText(n, x + cw / 2, y + ch - 17);
+    if (im) g.drawImage(im, x, y, cw, ch);
   });
   g.fillStyle = '#3b2a1a'; g.font = '800 44px system-ui,sans-serif'; g.textAlign = 'center';
   g.fillText('¿Y tú cuántas llevas?', W / 2, H - 95);
