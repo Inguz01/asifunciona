@@ -1,0 +1,238 @@
+'use strict';
+// Álbum virtual Pueblo a Pueblo — fase 1: el avance se guarda en este celular (sin cuentas).
+const CLAVE = 'pap-album-v1';
+const $ = (s, el = document) => el.querySelector(s);
+const vista = $('#vista');
+let A = null;            // datos/album.json
+let RESENAS = {};
+const cacheDep = {};
+let pedirInstalar = null;
+
+const mias = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } };
+const guardar = (m) => localStorage.setItem(CLAVE, JSON.stringify(m));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n) => n.toLocaleString('es-CO');
+
+async function json(url) { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.json(); }
+async function depto(c) { return cacheDep[c] || (cacheDep[c] = await json(`datos/d/${c}.json`)); }
+
+function cuentaDepto(c) {
+  const m = mias();
+  return Object.keys(m).filter((k) => k.slice(0, 2) === c).length;
+}
+function dispDepto(c) { return Object.keys(A.laminas).filter((k) => k.slice(0, 2) === c).length; }
+
+function barra(t, sub, atras) {
+  $('#tit').textContent = t; $('#sub').textContent = sub; $('#atras').hidden = !atras;
+}
+
+// ---------- Inicio ----------
+function inicio() {
+  barra('Álbum Pueblo a Pueblo', 'Colombia, municipio por municipio', false);
+  const m = mias();
+  const total = A.deptos.reduce((s, d) => s + d.total, 0);
+  const tengo = Object.keys(m).length;
+  const disp = Object.keys(A.laminas).length;
+  const pct = (tengo / total) * 100;
+  const deps = A.deptos.map((d) => ({ ...d, tengo: cuentaDepto(d.c), disp: dispDepto(d.c) }));
+  const paths = deps.map((d) => {
+    const cl = d.tengo > 0 ? 'lleno' : d.disp > 0 ? 'abierto' : '';
+    if (d.c === '88') return `<rect class="dp ${cl}" data-c="88" x="8" y="12" width="96" height="34" rx="8"></rect><text x="56" y="34" class="sa">San Andrés</text>`;
+    return `<path class="dp ${cl}" data-c="${d.c}" d="${d.d}"><title>${esc(d.n)}</title></path>`;
+  }).join('');
+  const etiquetas = deps.filter((d) => d.disp > 0).map((d) => `<text x="${d.lx}" y="${d.ly}">${d.tengo}/${d.total}</text>`).join('');
+  const abiertos = deps.filter((d) => d.disp > 0);
+  const pronto = deps.filter((d) => d.disp === 0).sort((a, b) => a.n.localeCompare(b.n, 'es'));
+  const tarjeta = (d) => `<button class="dep ${d.disp ? '' : 'pronto'}" data-c="${d.c}"><b>${esc(d.n)}${d.disp ? '' : ''}</b>
+    <span>${d.tengo} de ${d.total} láminas${d.disp ? ` · ${d.disp} con video` : ' · próximamente'}</span>
+    <div class="barrita"><i style="width:${(d.tengo / d.total) * 100}%"></i></div></button>`;
+  vista.innerHTML = `
+  <section class="tarjeta">
+    <div class="total"><div class="num">${fmt(tengo)} <small>de ${fmt(total)} láminas</small></div></div>
+    <div class="barrita"><i style="width:${Math.max(pct, tengo ? 1 : 0)}%"></i></div>
+    <p class="ayuda">Cada video de Pueblo a Pueblo trae un <b>código de sobre</b> al final. Escríbelo en <b>Abrir sobre</b> y se pega la lámina de ese pueblo. Ya hay ${disp} pueblos con video.</p>
+  </section>
+  <div id="inst"></div>
+  <section class="tarjeta"><svg class="mapa" viewBox="${A.vb}" role="img" aria-label="Mapa de Colombia por departamentos">${paths}${etiquetas}</svg></section>
+  <h2>La chiva ya pasó por aquí</h2>
+  <div class="lista">${abiertos.map(tarjeta).join('')}</div>
+  <h2>Próximamente</h2>
+  <div class="lista">${pronto.map(tarjeta).join('')}</div>
+  <p class="aviso">Tu álbum se guarda en este celular. Si borras los datos del navegador, se borra el álbum.<br>
+  <a href="../privacidad.html">Privacidad</a> · Pueblo a Pueblo</p>`;
+  vista.querySelectorAll('[data-c]').forEach((el) => el.addEventListener('click', () => { location.hash = 'd/' + el.dataset.c; }));
+  pintarInstalar();
+}
+
+// ---------- Departamento ----------
+async function verDepto(c) {
+  const info = A.deptos.find((d) => d.c === c);
+  if (!info) { location.hash = ''; return; }
+  barra(info.n, `${cuentaDepto(c)} de ${info.total} láminas`, true);
+  vista.innerHTML = '<p class="ayuda">Cargando…</p>';
+  const D = await depto(c);
+  const m = mias();
+  const tengo = cuentaDepto(c);
+  const res = RESENAS[c];
+  const mapa = D.m.map((x) => {
+    const cl = m[x.c] ? 'mia' : A.laminas[x.c] ? 'disp' : '';
+    return `<path class="mp ${cl}" id="p${x.c}" d="${x.d}"><title>${x.num}. ${esc(x.n)}</title></path>`;
+  }).join('');
+  const lams = D.m.map((x) => {
+    const cap = info.cap === x.c ? '<span class="cap" title="Capital">⭐</span>' : '';
+    if (m[x.c]) {
+      return `<button class="lam mia" data-m="${x.c}"><img src="laminas/${x.c}.jpg" alt="" loading="lazy"><span class="num-lam">${x.num}</span>${cap}
+        <div class="pie-lam"><span class="nom">${esc(x.n)}</span></div></button>`;
+    }
+    const cl = A.laminas[x.c] ? 'disp' : '';
+    return `<button class="lam ${cl}" data-m="${x.c}">${cap}<span class="n">${x.num}</span><span class="nom">${esc(x.n)}</span></button>`;
+  }).join('');
+  vista.innerHTML = `
+  <section class="tarjeta">
+    ${res ? `<p class="resena">${esc(res)}</p>` : ''}
+    <div class="barrita"><i style="width:${(tengo / info.total) * 100}%"></i></div>
+    <p class="ayuda"><b>${tengo}</b> de ${info.total} municipios · ${dispDepto(c)} ya tienen video</p>
+    <div class="botones">${tengo ? '<button class="bt" id="compartir">📤 Compartir mi avance</button>' : ''}</div>
+  </section>
+  <section class="tarjeta"><svg class="mapa dep" viewBox="${D.vb}" role="img" aria-label="Mapa de ${esc(info.n)}">${mapa}</svg></section>
+  <div class="laminas">${lams}</div>`;
+  vista.querySelectorAll('.lam').forEach((el) => el.addEventListener('click', () => verLamina(c, el.dataset.m)));
+  vista.querySelectorAll('.mp').forEach((el) => el.addEventListener('click', () => verLamina(c, el.id.slice(1))));
+  const bc = $('#compartir'); if (bc) bc.addEventListener('click', () => compartir(c));
+  window.scrollTo(0, 0);
+}
+
+async function verLamina(c, mp) {
+  const D = await depto(c);
+  const x = D.m.find((y) => y.c === mp);
+  const l = A.laminas[mp];
+  const tengo = mias()[mp];
+  document.querySelectorAll('.mp.sel').forEach((e) => e.classList.remove('sel'));
+  const p = document.getElementById('p' + mp); if (p) p.classList.add('sel');
+  if (tengo) {
+    abrirModal(`<div class="sobre abre"><div class="carta" style="animation:none;transform:none"><img src="laminas/${mp}.jpg" alt=""><div>${x.num}. ${esc(x.n)}</div></div></div>
+      <div class="botones" style="justify-content:center"><a class="bt" href="${l.v}" target="_blank" rel="noopener">▶ Ver el video</a></div>`);
+  } else if (l) {
+    abrirModal(`<h3 id="mTit">${x.num}. ${esc(x.n)}</h3><p>Esta lámina ya salió. El código del sobre está al final del video de ${esc(x.n)}.</p>
+      <div class="botones" style="justify-content:center"><a class="bt" href="${l.v}" target="_blank" rel="noopener">▶ Ver el video</a><button class="bt sec" id="aSobre">Ya tengo el código</button></div>`);
+    $('#aSobre').addEventListener('click', () => abrirSobre());
+  } else {
+    abrirModal(`<h3 id="mTit">${x.num}. ${esc(x.n)}</h3><p>La chiva todavía no ha llegado a ${esc(x.n)}. Cuando salga su video, el código del sobre aparece al final.</p>
+      <p>¿Eres de ${esc(x.n)}? Cuéntanoslo en los comentarios de nuestros videos.</p>`);
+  }
+}
+
+// ---------- Sobres ----------
+async function huella(codigo) {
+  const limpio = codigo.normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(A.sal + limpio));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function abrirSobre(pre = '') {
+  abrirModal(`<h3 id="mTit">🎁 Abrir sobre</h3><p>Escribe el código que sale al final del video.</p>
+    <form id="fSobre" autocomplete="off"><input class="campo" id="cod" placeholder="PUEBLO-XXXX" value="${esc(pre)}" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+    <div class="err" id="err"></div><button class="bt" style="font-size:17px;padding:12px 28px">Abrir</button></form>`);
+  const f = $('#fSobre');
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = $('#cod').value.trim();
+    if (!v) return;
+    let mp = null;
+    try { mp = A.sobres[await huella(v)]; } catch (err) { $('#err').textContent = 'Tu navegador no pudo revisar el código.'; return; }
+    if (!mp) { $('#err').textContent = 'Ese código no existe. Revisa las letras y los números.'; return; }
+    const m = mias();
+    const repetida = !!m[mp];
+    if (!repetida) { m[mp] = Date.now(); guardar(m); }
+    const D = await depto(mp.slice(0, 2));
+    const x = D.m.find((y) => y.c === mp);
+    const dn = A.deptos.find((d) => d.c === mp.slice(0, 2)).n;
+    abrirModal(`<div class="sobre" id="sb"><div class="paq"><img src="icono-192.png" alt="">SOBRE<br><small>Pueblo a Pueblo</small></div>
+      <div class="carta"><img src="laminas/${mp}.jpg" alt=""><div>${x.num}. ${esc(x.n)}</div></div></div>
+      <h3 id="mTit">${repetida ? '¡Repetida! Ya la tenías' : `¡Pegaste ${esc(x.n)}!`}</h3>
+      <p>${esc(dn)}: ${cuentaDepto(mp.slice(0, 2))} de ${A.deptos.find((d) => d.c === mp.slice(0, 2)).total} láminas.</p>
+      <div class="botones" style="justify-content:center"><button class="bt" id="irD">Ver mi álbum de ${esc(dn)}</button></div>`);
+    setTimeout(() => { const s = $('#sb'); if (s) s.classList.add('abre'); if (navigator.vibrate) navigator.vibrate(60); }, 1000);
+    $('#irD').addEventListener('click', () => { cerrarModal(); const h = 'd/' + mp.slice(0, 2); if (location.hash === '#' + h) router(); else location.hash = h; });
+    if (!repetida) setTimeout(router, 50);
+  });
+  setTimeout(() => $('#cod') && !pre && $('#cod').focus(), 50);
+}
+
+// ---------- Compartir ----------
+async function compartir(c) {
+  const info = A.deptos.find((d) => d.c === c);
+  const D = await depto(c);
+  const m = mias();
+  const mis = D.m.filter((x) => m[x.c]);
+  const W = 1080, H = 1350;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#f2e3c6'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#3b2a1a'; g.fillRect(0, 0, W, 230);
+  g.fillStyle = '#fff'; g.font = '800 64px system-ui,sans-serif'; g.textAlign = 'center';
+  g.fillText(`Mi álbum de ${info.n}`, W / 2, 105);
+  g.fillStyle = '#ffd54a'; g.font = '800 54px system-ui,sans-serif';
+  g.fillText(`${mis.length} de ${info.total} pueblos`, W / 2, 180);
+  const cols = 4, pad = 40, gap = 20, cw = (W - pad * 2 - gap * (cols - 1)) / cols, ch = cw * 4 / 3;
+  const max = Math.min(mis.length, 12);
+  const imgs = await Promise.all(mis.slice(0, max).map((x) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `laminas/${x.c}.jpg`; })));
+  imgs.forEach((im, i) => {
+    const x = pad + (i % cols) * (cw + gap), y = 270 + Math.floor(i / cols) * (ch + gap);
+    g.fillStyle = '#fff'; g.fillRect(x - 6, y - 6, cw + 12, ch + 12);
+    if (im) { const s = Math.min(im.width, im.height * 3 / 4); g.drawImage(im, (im.width - s) / 2, (im.height - s * 4 / 3) / 2 > 0 ? (im.height - s * 4 / 3) / 2 : 0, s, Math.min(im.height, s * 4 / 3), x, y, cw, ch); }
+    g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x, y + ch - 52, cw, 52);
+    g.fillStyle = '#fff'; g.font = '700 26px system-ui,sans-serif'; g.textAlign = 'center';
+    const n = mis[i].n.length > 16 ? mis[i].n.slice(0, 15) + '…' : mis[i].n;
+    g.fillText(n, x + cw / 2, y + ch - 17);
+  });
+  g.fillStyle = '#3b2a1a'; g.font = '800 44px system-ui,sans-serif'; g.textAlign = 'center';
+  g.fillText('¿Y tú cuántas llevas?', W / 2, H - 95);
+  g.font = '600 32px system-ui,sans-serif'; g.fillText('Álbum Pueblo a Pueblo 🚌', W / 2, H - 45);
+  const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+  const file = new File([blob], `album-${info.n}.png`, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: `Llevo ${mis.length} de ${info.total} pueblos de ${info.n} en mi álbum de Pueblo a Pueblo` }); } catch (e) { /* cancelado */ }
+  } else {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  }
+}
+
+// ---------- Instalar ----------
+const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedirInstalar = e; pintarInstalar(); });
+function pintarInstalar() {
+  const el = $('#inst'); if (!el || instalada()) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (pedirInstalar) {
+    el.innerHTML = '<section class="tarjeta instalar"><p><b>Tenlo como app.</b> Queda en tu pantalla de inicio, a un toque.</p><button class="bt" id="bInst">Instalar</button></section>';
+    $('#bInst').addEventListener('click', async () => { pedirInstalar.prompt(); await pedirInstalar.userChoice; pedirInstalar = null; el.innerHTML = ''; });
+  } else if (ios) {
+    el.innerHTML = '<section class="tarjeta instalar"><p><b>Tenlo como app:</b> toca <b>Compartir</b> ⬆️ y luego <b>Agregar a inicio</b>.</p></section>';
+  }
+}
+
+// ---------- Modal ----------
+function abrirModal(html) { $('#mCont').innerHTML = html; $('#modal').hidden = false; }
+function cerrarModal() { $('#modal').hidden = true; $('#mCont').innerHTML = ''; document.querySelectorAll('.mp.sel').forEach((e) => e.classList.remove('sel')); }
+$('#cerrar').addEventListener('click', cerrarModal);
+$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') cerrarModal(); });
+$('#btnSobre').addEventListener('click', () => abrirSobre());
+$('#atras').addEventListener('click', () => { if (history.length > 1) history.back(); else location.hash = ''; });
+
+// ---------- Rutas ----------
+function router() {
+  const h = location.hash.replace(/^#\/?/, '');
+  if (h.startsWith('d/')) verDepto(h.slice(2)); else inicio();
+}
+window.addEventListener('hashchange', router);
+
+(async function arrancar() {
+  try {
+    [A, RESENAS] = await Promise.all([json('datos/album.json'), json('datos/resenas.json').catch(() => ({}))]);
+  } catch (e) { vista.innerHTML = '<p class="ayuda">No se pudo cargar el álbum. Revisa tu conexión e intenta de nuevo.</p>'; return; }
+  router();
+  const q = new URLSearchParams(location.search).get('codigo');
+  if (q) { abrirSobre(q); history.replaceState(null, '', location.pathname + location.hash); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
