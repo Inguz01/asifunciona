@@ -1,0 +1,15 @@
+# Mantiene activa la base de datos gratuita del álbum (Supabase pausa los proyectos gratis tras 7 días sin uso).
+# Solo cuenta cuántos coleccionistas hay; usa la clave pública de la página.
+name: Álbum - mantener base activa
+on:
+  schedule:
+    - cron: '17 13 * * *'   # todos los días, 8:17 a. m. de Bogotá
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar la base
+        run: |
+          curl -sS -f -X POST "https://dssbnpbifrnptxosobwe.supabase.co/rest/v1/rpc/coleccionistas" \
+            -H "apikey: sb_publishable_9cmWzOV0CPqOlGCUsJLSMw___wWm0Uk" -H "Content-Type: application/json" -d '{}'
