@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido y sin señal. Los datos (láminas nuevas) se buscan primero en internet.
-const V = 'pap-album-2';
+const V = 'pap-album-3';
 const BASE = ['./', 'index.html', 'album.css', 'app.js', 'cuenta.js', 'config.js', 'manifest.webmanifest', 'icono-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(BASE))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

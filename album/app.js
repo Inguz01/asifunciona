@@ -34,6 +34,23 @@ function colorDep(c, f) {
   const t = 0.18 + 0.82 * Math.min(1, f);  // 18 % de intensidad vacío, 100 % lleno
   return `rgb(${base.map((v) => Math.round(255 + (v - 255) * t)).join(',')})`;
 }
+// ---------- Insignias: una por departamento completo y una especial por Colombia completa ----------
+function oscuro(h, k = 0.7) { return '#' + rgb(h).map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join(''); }
+function insignia(c, ganada, tam = 64) {
+  const col = c === 'CO' ? '#f0b400' : (COLORES[c] || '#f0b400');
+  const base = ganada ? col : '#e7dfcf'; const cinta = ganada ? oscuro(col) : '#cfc3aa'; const borde = ganada ? '#3b2a1a' : '#b9ab90';
+  const centro = c === 'CO' && ganada
+    ? '<clipPath id="cco"><circle cx="50" cy="46" r="30"/></clipPath><g clip-path="url(#cco)"><rect x="18" y="14" width="64" height="32" fill="#fcd116"/><rect x="18" y="46" width="64" height="16" fill="#003893"/><rect x="18" y="62" width="64" height="16" fill="#ce1126"/></g>'
+    : `<circle cx="50" cy="46" r="30" fill="${ganada ? '#fff8' : '#f4efe4'}" stroke="${ganada ? '#fff' : '#d8ccb4'}" stroke-width="2" stroke-dasharray="${ganada ? '0' : '4 3'}"/>`;
+  const figura = ganada
+    ? `<path d="M50 28l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L50 56.7l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z" fill="#fff" stroke="${borde}" stroke-width="2.5" stroke-linejoin="round"/>`
+    : `<rect x="41" y="44" width="18" height="14" rx="3" fill="#cfc3aa"/><path d="M44 44v-5a6 6 0 0 1 12 0v5" fill="none" stroke="#cfc3aa" stroke-width="3.5"/>`;
+  return `<svg class="ins ${ganada ? 'si' : 'no'}" viewBox="0 0 100 112" width="${tam}" height="${tam * 1.12}" aria-hidden="true">
+    <path d="M32 70 L22 108 L36 100 L44 110 L50 76Z M68 70 L78 108 L64 100 L56 110 L50 76Z" fill="${cinta}" stroke="${borde}" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="50" cy="46" r="40" fill="${base}" stroke="${borde}" stroke-width="3"/>${centro}${figura}</svg>`;
+}
+const completo = (c) => { const d = A.deptos.find((x) => x.c === c); return d && cuentaDepto(c) >= d.total; };
+
 const pctTxt = (f) => (f > 0 && f < 0.01 ? '<1' : Math.round(f * 100)) + ' %';
 function barra(t, sub, atras) {
   $('#tit').textContent = t; $('#sub').textContent = sub; $('#atras').hidden = !atras;
@@ -60,16 +77,16 @@ function inicio() {
   const fpais = tengo / total;
   const abiertos = deps.filter((d) => d.disp > 0);
   const pronto = deps.filter((d) => d.disp === 0).sort((a, b) => a.n.localeCompare(b.n, 'es'));
-  const tarjeta = (d) => `<button class="dep ${d.disp ? '' : 'pronto'}" data-c="${d.c}"><b>${esc(d.n)}${d.disp ? '' : ''}</b>
+  const tarjeta = (d) => `<button class="dep ${d.disp ? '' : 'pronto'}" data-c="${d.c}"><b>${esc(d.n)}${d.tengo >= d.total ? ' ' + insignia(d.c, true, 18) : ''}</b>
     <span>${d.tengo} de ${d.total}</span>
     <div class="barrita"><i style="width:${(d.tengo / d.total) * 100}%"></i></div></button>`;
   vista.innerHTML = `
-  <section class="tarjeta">
-    <div class="total"><div class="num">${fmt(tengo)} <small>de ${fmt(total)} láminas</small></div></div>
-    <div class="barrita"><i style="width:${Math.max(pct, tengo ? 1 : 0)}%"></i></div>
-    <p class="ayuda">Cada video de Pueblo a Pueblo trae un <b>código de sobre</b> al final.</p>
-  </section>
   <div id="cuenta"></div>
+  <section class="franja">
+    <div class="fila"><b>🎴 ${fmt(tengo)}</b><span>de ${fmt(total)} láminas</span></div>
+    <div class="barrita"><i style="width:${Math.max(pct, tengo ? 1 : 0)}%"></i></div>
+    <p>Cada video de Pueblo a Pueblo trae un <b>código de sobre</b> al final.</p>
+  </section>
   <div id="inst"></div>
   <section class="tarjeta mapa-col">
     <svg class="mapa" viewBox="${A.vb}" role="img" aria-label="Mapa de Colombia por departamentos"><rect class="mar" width="100%" height="100%"></rect><path class="vec" d="${A.ctx}"></path>${rot}${paths}${etiquetas}</svg>
@@ -77,11 +94,16 @@ function inicio() {
   </section>
   <h2>La chiva ya pasó por aquí</h2>
   <div class="lista">${abiertos.map(tarjeta).join('')}</div>
+  <section class="tarjeta insignias">
+    <h2>Insignias</h2>
+    <div class="co">${insignia('CO', tengo >= total, 92)}<p><b>Colombia completa</b><br>Llena los ${fmt(total)} municipios y gana la insignia de oro.</p></div>
+    <div class="ins-lista">${[...deps].sort((a, b) => a.n.localeCompare(b.n, 'es')).map((d) => `<button class="ins-item" data-c="${d.c}" title="${esc(d.n)}">${insignia(d.c, d.tengo >= d.total, 46)}<small>${esc(d.n)}</small></button>`).join('')}</div>
+  </section>
   <h2>Próximamente</h2>
   <div class="lista">${pronto.map(tarjeta).join('')}</div>
   <p class="aviso">Tu álbum se guarda en este celular. Si borras los datos del navegador, se borra el álbum.<br>
   <a href="../privacidad.html">Privacidad</a> · Pueblo a Pueblo</p>`;
-  vista.querySelectorAll('.lista [data-c]').forEach((el) => el.addEventListener('click', () => { location.hash = 'd/' + el.dataset.c; }));
+  vista.querySelectorAll('.lista [data-c], .ins-lista [data-c]').forEach((el) => el.addEventListener('click', () => { location.hash = 'd/' + el.dataset.c; }));
   tipMapa(deps);
   pintarCuenta();
   pintarInstalar();
@@ -101,7 +123,9 @@ async function verDepto(c) {
   const fs = Math.max(8, Math.min(16, vbw / (D.m.length > 60 ? 70 : 45)));
   const mapa = D.m.map((x) => {
     const cl = m[x.c] ? 'mia' : A.laminas[x.c] ? 'disp' : '';
-    return `<path class="mp ${cl}" id="p${x.c}" d="${x.d}"><title>${x.num}. ${esc(x.n)}</title></path>`;
+    // Como en el mapa de Colombia: blanco = aún no llega la chiva; color suave = ya salió su video; color fuerte = lámina pegada.
+    const fill = m[x.c] ? colorDep(c, 1) : A.laminas[x.c] ? colorDep(c, 0.25) : '#fff';
+    return `<path class="mp ${cl}" id="p${x.c}" d="${x.d}" style="fill:${fill}"><title>${x.num}. ${esc(x.n)}</title></path>`;
   }).join('') + D.m.map((x) => `<text class="nm${m[x.c] ? ' mia' : ''}" x="${x.lx}" y="${x.ly}" style="font-size:${fs}px">${x.num}</text>`).join('');
   const lams = D.m.map((x) => {
     const cap = info.cap === x.c ? '<span class="cap" title="Capital">⭐</span>' : '';
@@ -115,7 +139,7 @@ async function verDepto(c) {
   <section class="tarjeta">
     ${res ? `<p class="resena">${esc(res)}</p>` : ''}
     <div class="barrita"><i style="width:${(tengo / info.total) * 100}%"></i></div>
-    <p class="ayuda"><b>${tengo}</b> de ${info.total}</p>
+    <div class="meta-ins">${insignia(c, tengo >= info.total, 44)}<p>${tengo >= info.total ? `<b>¡Ganaste la insignia de ${esc(info.n)}!</b>` : `<b>${tengo} de ${info.total}</b> · completa todos los municipios y gana la insignia de ${esc(info.n)}.`}</p></div>
     <div class="botones">${tengo ? '<button class="bt" id="compartir">📤 Compartir mi avance</button>' : ''}</div>
   </section>
   <section class="tarjeta"><svg class="mapa dep" viewBox="${D.vb}" role="img" aria-label="Mapa de ${esc(info.n)}"><rect class="mar" width="100%" height="100%"></rect>${D.ctx ? `<path class="vec" d="${D.ctx}"></path>` : ''}${mapa}</svg></section>
@@ -163,12 +187,11 @@ async function verLamina(c, mp) {
     abrirModal(`<div class="sobre abre"><div class="carta" style="animation:none;transform:none"><img src="laminas/${mp}.jpg" alt="${x.num}. ${esc(x.n)}"></div></div>
       <div class="botones" style="justify-content:center"><a class="bt" href="${l.v}" target="_blank" rel="noopener">▶ Ver el video</a></div>`);
   } else if (l) {
-    abrirModal(`<h3 id="mTit">${x.num}. ${esc(x.n)}</h3><p>Esta lámina ya salió. El código del sobre está al final del video de ${esc(x.n)}.</p>
-      <div class="botones" style="justify-content:center"><a class="bt" href="${l.v}" target="_blank" rel="noopener">▶ Ver el video</a><button class="bt sec" id="aSobre">Ya tengo el código</button></div>`);
-    $('#aSobre').addEventListener('click', () => abrirSobre());
+    abrirFicha(`<b>${x.num}. ${esc(x.n)}</b><p>Su video ya salió: el código del sobre está al final.</p>
+      <div class="botones"><a class="bt chico" href="${l.v}" target="_blank" rel="noopener">▶ Ver video</a><button class="bt sec chico" id="aSobre">Tengo el código</button></div>`);
+    $('#aSobre').addEventListener('click', () => { cerrarFicha(); abrirSobre(); });
   } else {
-    abrirModal(`<h3 id="mTit">${x.num}. ${esc(x.n)}</h3><p>La chiva todavía no ha llegado a ${esc(x.n)}. Cuando salga su video, el código del sobre aparece al final.</p>
-      <p>¿Eres de ${esc(x.n)}? Cuéntanoslo en los comentarios de nuestros videos.</p>`);
+    abrirFicha(`<b>${x.num}. ${esc(x.n)}</b><p>La chiva todavía no ha llegado. ¿Eres de aquí? Cuéntanos en los comentarios.</p>`);
   }
 }
 
@@ -201,6 +224,7 @@ function abrirSobre(pre = '') {
       <div class="carta"><img src="laminas/${mp}.jpg" alt="${x.num}. ${esc(x.n)}"></div></div>
       <h3 id="mTit">${repetida ? '¡Repetida! Ya la tenías' : `¡Pegaste ${esc(x.n)}!`}</h3>
       <p>${esc(dn)}: ${cuentaDepto(mp.slice(0, 2))} de ${A.deptos.find((d) => d.c === mp.slice(0, 2)).total} láminas.</p>
+      ${!repetida && completo(mp.slice(0, 2)) ? `<div class="gana">${insignia(mp.slice(0, 2), true, 70)}<p><b>¡Completaste ${esc(dn)}!</b><br>Ganaste su insignia.</p></div>` : ''}
       <div class="botones" style="justify-content:center"><button class="bt" id="irD">Ver mi álbum de ${esc(dn)}</button></div>`);
     setTimeout(() => { const s = $('#sb'); if (s) s.classList.add('abre'); if (navigator.vibrate) navigator.vibrate(60); }, 1000);
     $('#irD').addEventListener('click', () => { cerrarModal(); const h = 'd/' + mp.slice(0, 2); if (location.hash === '#' + h) router(); else location.hash = h; });
@@ -258,7 +282,17 @@ function pintarInstalar() {
 }
 
 // ---------- Modal ----------
-function abrirModal(html) { $('#mCont').innerHTML = html; $('#modal').hidden = false; }
+function abrirFicha(html) {
+  let f = $('#ficha');
+  if (!f) { f = document.createElement('div'); f.id = 'ficha'; f.className = 'ficha'; document.body.appendChild(f); }
+  f.innerHTML = `<button class="cerrar" aria-label="Cerrar">×</button>${html}`;
+  f.querySelector('.cerrar').addEventListener('click', cerrarFicha);
+  f.hidden = false;
+}
+function cerrarFicha() { const f = $('#ficha'); if (f) f.hidden = true; document.querySelectorAll('.mp.sel').forEach((e) => e.classList.remove('sel')); }
+window.addEventListener('hashchange', cerrarFicha);
+function abrirModal(html) { cerrarFicha(); _abrirModal(html); }
+function _abrirModal(html) { $('#mCont').innerHTML = html; $('#modal').hidden = false; }
 function cerrarModal() { $('#modal').hidden = true; $('#mCont').innerHTML = ''; document.querySelectorAll('.mp.sel').forEach((e) => e.classList.remove('sel')); }
 $('#cerrar').addEventListener('click', cerrarModal);
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') cerrarModal(); });
@@ -270,7 +304,7 @@ async function pintarCuenta() {
   const el = $('#cuenta'); if (!el || !Cuenta.activo) return;
   let u = null; try { u = await Cuenta.usuario(); } catch (e) { u = null; }
   if (u) {
-    el.innerHTML = `<section class="tarjeta cuenta"><div><b>Hola, ${esc(u.nombre || 'coleccionista')}</b><small>Tu álbum se guarda en tu cuenta y lo ves en cualquier celular.</small></div><button id="bSalir" class="btn-sec">Salir</button></section>`;
+    el.innerHTML = `<section class="tarjeta cuenta"><div><b>Hola, ${esc(u.nombre || 'coleccionista')}</b><small>Sigue el recorrido de la chiva y colecciona cada pueblo.</small></div><button id="bSalir" class="btn-sec">Salir</button></section>`;
     $('#bSalir').addEventListener('click', async () => { if (!confirmar()) return; await Cuenta.salir(); localStorage.removeItem(CLAVE); router(); });
   } else {
     el.innerHTML = `<section class="tarjeta cuenta"><div><b>Guarda tu álbum</b><small>Entra con tu cuenta de Google para no perder tus láminas si cambias de celular.</small></div><button id="bEntrar" class="btn-google"><span>G</span> Entrar con Google</button></section>`;
