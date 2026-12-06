@@ -73,7 +73,7 @@ function inicio() {
   <div id="inst"></div>
   <section class="tarjeta mapa-col">
     <svg class="mapa" viewBox="${A.vb}" role="img" aria-label="Mapa de Colombia por departamentos"><rect class="mar" width="100%" height="100%"></rect><path class="vec" d="${A.ctx}"></path>${rot}${paths}${etiquetas}</svg>
-    <div class="pais"><div class="anillo" style="--p:${Math.max(fpais * 100, tengo ? 1 : 0)}"><b>${pctTxt(fpais)}</b></div><span>de Colombia</span></div>
+    <div class="pais"><div class="anillo" style="--p:${Math.max(fpais * 100, tengo ? 1 : 0)}"><b>${pctTxt(fpais)}</b></div><span>Avance</span></div>
   </section>
   <h2>La chiva ya pasó por aquí</h2>
   <div class="lista">${abiertos.map(tarjeta).join('')}</div>
