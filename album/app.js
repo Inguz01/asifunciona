@@ -9,7 +9,11 @@ const cacheDep = {};
 let pedirInstalar = null;
 
 const mias = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } };
-const guardar = (m) => localStorage.setItem(CLAVE, JSON.stringify(m));
+const guardar = (m) => {
+  localStorage.setItem(CLAVE, JSON.stringify(m));
+  if (Cuenta.activo) Cuenta.subir(m).catch(() => { pendienteSubir = true; });
+};
+let pendienteSubir = false;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => n.toLocaleString('es-CO');
 
@@ -65,6 +69,7 @@ function inicio() {
     <div class="barrita"><i style="width:${Math.max(pct, tengo ? 1 : 0)}%"></i></div>
     <p class="ayuda">Cada video de Pueblo a Pueblo trae un <b>código de sobre</b> al final.</p>
   </section>
+  <div id="cuenta"></div>
   <div id="inst"></div>
   <section class="tarjeta mapa-col">
     <svg class="mapa" viewBox="${A.vb}" role="img" aria-label="Mapa de Colombia por departamentos"><rect class="mar" width="100%" height="100%"></rect><path class="vec" d="${A.ctx}"></path>${rot}${paths}${etiquetas}</svg>
@@ -78,6 +83,7 @@ function inicio() {
   <a href="../privacidad.html">Privacidad</a> · Pueblo a Pueblo</p>`;
   vista.querySelectorAll('.lista [data-c]').forEach((el) => el.addEventListener('click', () => { location.hash = 'd/' + el.dataset.c; }));
   tipMapa(deps);
+  pintarCuenta();
   pintarInstalar();
 }
 
@@ -259,6 +265,20 @@ $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') cerr
 $('#btnSobre').addEventListener('click', () => abrirSobre());
 $('#atras').addEventListener('click', () => { if (history.length > 1) history.back(); else location.hash = ''; });
 
+// ---------- Cuenta (entrar con Google para no perder el álbum) ----------
+async function pintarCuenta() {
+  const el = $('#cuenta'); if (!el || !Cuenta.activo) return;
+  let u = null; try { u = await Cuenta.usuario(); } catch (e) { u = null; }
+  if (u) {
+    el.innerHTML = `<section class="tarjeta cuenta"><div><b>Hola, ${esc(u.nombre || 'coleccionista')}</b><small>Tu álbum se guarda en tu cuenta y lo ves en cualquier celular.</small></div><button id="bSalir" class="btn-sec">Salir</button></section>`;
+    $('#bSalir').addEventListener('click', async () => { if (!confirmar()) return; await Cuenta.salir(); localStorage.removeItem(CLAVE); router(); });
+  } else {
+    el.innerHTML = `<section class="tarjeta cuenta"><div><b>Guarda tu álbum</b><small>Entra con tu cuenta de Google para no perder tus láminas si cambias de celular.</small></div><button id="bEntrar" class="btn-google"><span>G</span> Entrar con Google</button></section>`;
+    $('#bEntrar').addEventListener('click', () => Cuenta.entrar());
+  }
+}
+const confirmar = () => true;  // al salir, el álbum sigue guardado en la cuenta; en este celular se limpia
+
 // ---------- Rutas ----------
 function router() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -271,6 +291,13 @@ window.addEventListener('hashchange', router);
     [A, RESENAS] = await Promise.all([json('datos/album.json'), json('datos/resenas.json').catch(() => ({}))]);
   } catch (e) { vista.innerHTML = '<p class="ayuda">No se pudo cargar el álbum. Revisa tu conexión e intenta de nuevo.</p>'; return; }
   router();
+  if (Cuenta.activo) {
+    try {
+      const antes = JSON.stringify(mias());
+      const todo = await Cuenta.sincronizar(mias());
+      if (JSON.stringify(todo) !== antes) { localStorage.setItem(CLAVE, JSON.stringify(todo)); router(); }
+    } catch (e) { /* sin señal: sigue con lo del celular */ }
+  }
   const q = new URLSearchParams(location.search).get('codigo');
   if (q) { abrirSobre(q); history.replaceState(null, '', location.pathname + location.hash); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
