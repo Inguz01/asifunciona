@@ -50,7 +50,8 @@ function inicio() {
     if (d.inset) return `<g class="dp ins" data-c="88" style="--c:${colorDep(d.c, f)}"><rect x="4" y="4" width="76" height="134" rx="6"></rect><path d="${d.d}"></path>${tip}<text x="42" y="132" class="sa">San Andrés</text></g>`;
     return `<path class="dp" data-c="${d.c}" style="fill:${colorDep(d.c, f)}" d="${d.d}">${tip}</path>`;
   }).join('');
-  const etiquetas = deps.filter((d) => !d.inset && (d.disp > 0 || d.tengo > 0)).map((d) => `<text class="pct" x="${d.lx}" y="${d.ly}">${pctTxt(d.tengo / d.total)}</text>`).join('');
+  // El porcentaje de cada departamento NO se pinta fijo (se ve cargado): aparece al pasar el mouse o al mantener el dedo encima.
+  const etiquetas = '<g id="tipmap" style="display:none"><rect rx="7"></rect><text></text></g>';
   const rot = A.rot.map((r) => `<text class="${r.cl}" x="${r.x}" y="${r.y}">${esc(r.t)}</text>`).join('');
   const fpais = tengo / total;
   const abiertos = deps.filter((d) => d.disp > 0);
@@ -62,7 +63,7 @@ function inicio() {
   <section class="tarjeta">
     <div class="total"><div class="num">${fmt(tengo)} <small>de ${fmt(total)} láminas</small></div></div>
     <div class="barrita"><i style="width:${Math.max(pct, tengo ? 1 : 0)}%"></i></div>
-    <p class="ayuda">Cada video de Pueblo a Pueblo trae un <b>código de sobre</b> al final. Escríbelo en <b>Abrir sobre</b> y se pega la lámina de ese pueblo.</p>
+    <p class="ayuda">Cada video de Pueblo a Pueblo trae un <b>código de sobre</b> al final.</p>
   </section>
   <div id="inst"></div>
   <section class="tarjeta mapa-col">
@@ -75,7 +76,8 @@ function inicio() {
   <div class="lista">${pronto.map(tarjeta).join('')}</div>
   <p class="aviso">Tu álbum se guarda en este celular. Si borras los datos del navegador, se borra el álbum.<br>
   <a href="../privacidad.html">Privacidad</a> · Pueblo a Pueblo</p>`;
-  vista.querySelectorAll('[data-c]').forEach((el) => el.addEventListener('click', () => { location.hash = 'd/' + el.dataset.c; }));
+  vista.querySelectorAll('.lista [data-c]').forEach((el) => el.addEventListener('click', () => { location.hash = 'd/' + el.dataset.c; }));
+  tipMapa(deps);
   pintarInstalar();
 }
 
@@ -116,6 +118,32 @@ async function verDepto(c) {
   vista.querySelectorAll('.mp').forEach((el) => el.addEventListener('click', () => verLamina(c, el.id.slice(1))));
   const bc = $('#compartir'); if (bc) bc.addEventListener('click', () => compartir(c));
   window.scrollTo(0, 0);
+}
+
+// Mapa de inicio: mouse encima = muestra nombre y %; en el celular, mantener el dedo = muestra; toque corto = abre el departamento.
+function tipMapa(deps) {
+  const svg = vista.querySelector('svg.mapa'); const tip = svg.querySelector('#tipmap');
+  const r = tip.querySelector('rect'); const t = tip.querySelector('text');
+  const por = Object.fromEntries(deps.map((d) => [d.c, d]));
+  const mostrar = (c) => {
+    const d = por[c]; if (!d) return;
+    t.textContent = `${d.n} · ${pctTxt(d.tengo / d.total)}`;
+    const x = d.inset ? 42 : d.lx; const y = d.inset ? 70 : d.ly;
+    t.setAttribute('x', x); t.setAttribute('y', y); tip.style.display = '';
+    const b = t.getBBox(); r.setAttribute('x', b.x - 7); r.setAttribute('y', b.y - 4); r.setAttribute('width', b.width + 14); r.setAttribute('height', b.height + 8);
+    svg.appendChild(tip);
+  };
+  const ocultar = () => { tip.style.display = 'none'; };
+  svg.querySelectorAll('.dp').forEach((el) => {
+    const c = el.dataset.c; let ini = 0; let largo = false; let tm = null;
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mostrar(c); });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') ocultar(); });
+    el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; ini = Date.now(); largo = false; tm = setTimeout(() => { largo = true; mostrar(c); }, 350); });
+    el.addEventListener('pointerup', () => { clearTimeout(tm); if (largo) setTimeout(ocultar, 1500); });
+    el.addEventListener('pointercancel', () => { clearTimeout(tm); ocultar(); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('click', () => { if (largo) { largo = false; return; } location.hash = 'd/' + c; });
+  });
 }
 
 async function verLamina(c, mp) {
