@@ -1,6 +1,8 @@
 'use strict';
 // Álbum virtual Pueblo a Pueblo — fase 1: el avance se guarda en este celular (sin cuentas).
 const CLAVE = 'pap-album-v1';
+const VER = '4';  // súbelo cuando cambien las imágenes de las láminas, para que los celulares bajen las nuevas
+const lam = (c) => `laminas/${c}.jpg?v=${VER}`;
 const $ = (s, el = document) => el.querySelector(s);
 const vista = $('#vista');
 let A = null;            // datos/album.json
@@ -130,7 +132,7 @@ async function verDepto(c) {
   const lams = D.m.map((x) => {
     const cap = info.cap === x.c ? '<span class="cap" title="Capital">⭐</span>' : '';
     if (m[x.c]) {
-      return `<button class="lam mia" data-m="${x.c}"><img src="laminas/${x.c}.jpg" alt="${x.num}. ${esc(x.n)}" loading="lazy"></button>`;
+      return `<button class="lam mia" data-m="${x.c}"><img src="${lam(x.c)}" alt="${x.num}. ${esc(x.n)}" loading="lazy"></button>`;
     }
     const cl = A.laminas[x.c] ? 'disp' : '';
     return `<button class="lam ${cl}" data-m="${x.c}">${cap}<span class="n">${x.num}</span><span class="nom">${esc(x.n)}</span></button>`;
@@ -184,7 +186,7 @@ async function verLamina(c, mp) {
   document.querySelectorAll('.mp.sel').forEach((e) => e.classList.remove('sel'));
   const p = document.getElementById('p' + mp); if (p) p.classList.add('sel');
   if (tengo) {
-    abrirModal(`<div class="sobre abre"><div class="carta" style="animation:none;transform:none"><img src="laminas/${mp}.jpg" alt="${x.num}. ${esc(x.n)}"></div></div>
+    abrirModal(`<div class="sobre abre"><div class="carta" style="animation:none;transform:none"><img src="${lam(mp)}" alt="${x.num}. ${esc(x.n)}"></div></div>
       <div class="botones" style="justify-content:center"><a class="bt" href="${l.v}" target="_blank" rel="noopener">▶ Ver el video</a></div>`);
   } else if (l) {
     abrirFicha(`<b>${x.num}. ${esc(x.n)}</b><p>Su video ya salió: el código del sobre está al final.</p>
@@ -221,7 +223,7 @@ function abrirSobre(pre = '') {
     const x = D.m.find((y) => y.c === mp);
     const dn = A.deptos.find((d) => d.c === mp.slice(0, 2)).n;
     abrirModal(`<div class="sobre" id="sb"><div class="paq"><img src="icono-192.png" alt="">SOBRE<br><small>Pueblo a Pueblo</small></div>
-      <div class="carta"><img src="laminas/${mp}.jpg" alt="${x.num}. ${esc(x.n)}"></div></div>
+      <div class="carta"><img src="${lam(mp)}" alt="${x.num}. ${esc(x.n)}"></div></div>
       <h3 id="mTit">${repetida ? '¡Repetida! Ya la tenías' : `¡Pegaste ${esc(x.n)}!`}</h3>
       <p>${esc(dn)}: ${cuentaDepto(mp.slice(0, 2))} de ${A.deptos.find((d) => d.c === mp.slice(0, 2)).total} láminas.</p>
       ${!repetida && completo(mp.slice(0, 2)) ? `<div class="gana">${insignia(mp.slice(0, 2), true, 70)}<p><b>¡Completaste ${esc(dn)}!</b><br>Ganaste su insignia.</p></div>` : ''}
@@ -250,7 +252,7 @@ async function compartir(c) {
   g.fillText(`${mis.length} de ${info.total} pueblos`, W / 2, 180);
   const cols = 4, pad = 40, gap = 20, cw = (W - pad * 2 - gap * (cols - 1)) / cols, ch = cw * 4 / 3;
   const max = Math.min(mis.length, 12);
-  const imgs = await Promise.all(mis.slice(0, max).map((x) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `laminas/${x.c}.jpg`; })));
+  const imgs = await Promise.all(mis.slice(0, max).map((x) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = lam(x.c); })));
   imgs.forEach((im, i) => {
     const x = pad + (i % cols) * (cw + gap), y = 270 + Math.floor(i / cols) * (ch + gap);
     if (im) g.drawImage(im, x, y, cw, ch);
@@ -334,5 +336,10 @@ window.addEventListener('hashchange', router);
   }
   const q = new URLSearchParams(location.search).get('codigo');
   if (q) { abrirSobre(q); history.replaceState(null, '', location.pathname + location.hash); }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // Cuando sale una versión nueva, el celular la toma y recarga una sola vez.
+    const habia = !!navigator.serviceWorker.controller; let recargado = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !recargado) { recargado = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+  }
 })();
