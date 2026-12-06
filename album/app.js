@@ -1,7 +1,11 @@
 'use strict';
 // Álbum virtual Pueblo a Pueblo — fase 1: el avance se guarda en este celular (sin cuentas).
 const CLAVE = 'pap-album-v1';
-const VER = '5';  // súbelo cuando cambien las imágenes de las láminas, para que los celulares bajen las nuevas
+const VER = '6';  // súbelo cuando cambien las imágenes de las láminas, para que los celulares bajen las nuevas
+const TT_PERFIL = 'https://www.tiktok.com/@puebloapueblo';
+// Botones para ver el video en cada red (TikTok abre el video si hay enlace, si no el perfil).
+const redes = (l) => `<div class="redes"><span>Ver en</span>
+  <a href="${l.v}" target="_blank" rel="noopener" class="red fb">Facebook</a>${l.yt ? `<a href="${l.yt}" target="_blank" rel="noopener" class="red yt">YouTube</a>` : ''}${l.ig ? `<a href="${l.ig}" target="_blank" rel="noopener" class="red ig">Instagram</a>` : ''}<a href="${l.tt || TT_PERFIL}" target="_blank" rel="noopener" class="red tt">TikTok</a></div>`;
 const lam = (c) => `laminas/${c}.jpg?v=${VER}`;
 const $ = (s, el = document) => el.querySelector(s);
 const vista = $('#vista');
@@ -182,10 +186,10 @@ async function verLamina(c, mp) {
   const p = document.getElementById('p' + mp); if (p) p.classList.add('sel');
   if (tengo) {
     abrirModal(`<div class="sobre abre"><div class="carta" style="animation:none;transform:none"><img src="${lam(mp)}" alt="${x.num}. ${esc(x.n)}"></div></div>
-      <div class="botones" style="justify-content:center"><a class="bt" href="${l.v}" target="_blank" rel="noopener">▶ Ver el video</a></div>`);
+      ${redes(l)}`);
   } else if (l) {
     abrirFicha(`<b>${x.num}. ${esc(x.n)}</b><p>Su video ya salió: el código del sobre está al final.</p>
-      <div class="botones"><a class="bt chico" href="${l.v}" target="_blank" rel="noopener">▶ Ver video</a><button class="bt sec chico" id="aSobre">Tengo el código</button></div>`);
+      ${redes(l)}<div class="botones"><button class="bt chico" id="aSobre">Tengo el código</button></div>`);
     $('#aSobre').addEventListener('click', () => { cerrarFicha(); abrirSobre(); });
   } else {
     abrirFicha(`<b>${x.num}. ${esc(x.n)}</b><p>La chiva todavía no ha llegado. ¿Eres de aquí? Cuéntanos en los comentarios.</p>`);
