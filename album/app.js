@@ -99,7 +99,7 @@ function inicio() {
     <p class="nota">Toca una insignia para entrar al departamento. Las tenues aún no tienen videos.</p>
   </section>
   <p class="aviso">Sin cuenta, tu álbum se guarda en este celular.<br>
-  <a href="privacidad.html">Tratamiento de datos y privacidad</a> · Pueblo a Pueblo</p>`;
+  <a href="privacidad.html">Tratamiento de datos y privacidad</a> · Pueblo a Pueblo®</p>`;
   vista.querySelectorAll('.ins-lista [data-c]').forEach((el) => el.addEventListener('click', () => { location.hash = 'd/' + el.dataset.c; }));
   tipMapa(deps);
   pintarCuenta();
