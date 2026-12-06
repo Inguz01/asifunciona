@@ -1,7 +1,7 @@
 'use strict';
 // Álbum virtual Pueblo a Pueblo — fase 1: el avance se guarda en este celular (sin cuentas).
 const CLAVE = 'pap-album-v1';
-const VER = '4';  // súbelo cuando cambien las imágenes de las láminas, para que los celulares bajen las nuevas
+const VER = '5';  // súbelo cuando cambien las imágenes de las láminas, para que los celulares bajen las nuevas
 const lam = (c) => `laminas/${c}.jpg?v=${VER}`;
 const $ = (s, el = document) => el.querySelector(s);
 const vista = $('#vista');
@@ -207,8 +207,10 @@ async function huella(codigo) {
 function abrirSobre(pre = '') {
   abrirModal(`<h3 id="mTit">🎁 Abrir sobre</h3><p>Escribe el código que sale al final del video.</p>
     <form id="fSobre" autocomplete="off"><input class="campo" id="cod" placeholder="PUEBLO-XXXX" value="${esc(pre)}" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
-    <div class="err" id="err"></div><button class="bt" style="font-size:17px;padding:12px 28px">Abrir</button></form>`);
+    <div class="err" id="err"></div><button class="bt" style="font-size:17px;padding:10px 28px">Abrir</button></form>`);
+  $('#modal').classList.add('arriba'); ajustarVista();
   const f = $('#fSobre');
+  $('#cod').addEventListener('focus', () => setTimeout(() => { ajustarVista(); f.querySelector('button').scrollIntoView({ block: 'nearest' }); }, 350));
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     const v = $('#cod').value.trim();
@@ -294,7 +296,15 @@ function abrirFicha(html) {
 function cerrarFicha() { const f = $('#ficha'); if (f) f.hidden = true; document.querySelectorAll('.mp.sel').forEach((e) => e.classList.remove('sel')); }
 window.addEventListener('hashchange', cerrarFicha);
 function abrirModal(html) { cerrarFicha(); _abrirModal(html); }
-function _abrirModal(html) { $('#mCont').innerHTML = html; $('#modal').hidden = false; }
+function _abrirModal(html) { $('#modal').classList.remove('arriba'); $('#mCont').innerHTML = html; $('#modal').hidden = false; }
+// Con el teclado del celular abierto, la ventana se ajusta al espacio visible para que no tape el botón Abrir.
+function ajustarVista() {
+  const vv = window.visualViewport, m = $('#modal');
+  if (!vv || !m) return;
+  m.style.top = vv.offsetTop + 'px';
+  m.style.height = vv.height + 'px';
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', ajustarVista); visualViewport.addEventListener('scroll', ajustarVista); }
 function cerrarModal() { $('#modal').hidden = true; $('#mCont').innerHTML = ''; document.querySelectorAll('.mp.sel').forEach((e) => e.classList.remove('sel')); }
 $('#cerrar').addEventListener('click', cerrarModal);
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') cerrarModal(); });
