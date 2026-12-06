@@ -79,33 +79,28 @@ function inicio() {
   const fpais = tengo / total;
   const abiertos = deps.filter((d) => d.disp > 0);
   const pronto = deps.filter((d) => d.disp === 0).sort((a, b) => a.n.localeCompare(b.n, 'es'));
-  const tarjeta = (d) => `<button class="dep ${d.disp ? '' : 'pronto'}" data-c="${d.c}"><b>${esc(d.n)}${d.tengo >= d.total ? ' ' + insignia(d.c, true, 18) : ''}</b>
-    <span>${d.tengo} de ${d.total}</span>
-    <div class="barrita"><i style="width:${(d.tengo / d.total) * 100}%"></i></div></button>`;
+  // Una sola lista: la insignia de cada departamento con su avance debajo (primero donde ya pasó la chiva).
+  const item = (d) => `<button class="ins-item ${d.disp ? '' : 'pronto'}" data-c="${d.c}" title="${esc(d.n)}">${insignia(d.c, d.tengo >= d.total, 46)}<small>${esc(d.n)}</small><span class="av">${d.tengo}/${d.total}</span></button>`;
   vista.innerHTML = `
   <div id="cuenta"></div>
   <section class="franja">
-    <div class="fila"><b>🎴 ${fmt(tengo)}</b><span>de ${fmt(total)} láminas</span></div>
+    <b>🎴 ${fmt(tengo)}</b><span>de ${fmt(total)}</span>
     <div class="barrita"><i style="width:${Math.max(pct, tengo ? 1 : 0)}%"></i></div>
-    <p>Cada video de Pueblo a Pueblo trae un <b>código de sobre</b> al final.</p>
   </section>
   <div id="inst"></div>
   <section class="tarjeta mapa-col">
     <svg class="mapa" viewBox="${A.vb}" role="img" aria-label="Mapa de Colombia por departamentos"><rect class="mar" width="100%" height="100%"></rect><path class="vec" d="${A.ctx}"></path>${rot}${paths}${etiquetas}</svg>
     <div class="pais"><div class="anillo" style="--p:${Math.max(fpais * 100, tengo ? 1 : 0)}"><b>${pctTxt(fpais)}</b></div><span>Avance</span></div>
   </section>
-  <h2>La chiva ya pasó por aquí</h2>
-  <div class="lista">${abiertos.map(tarjeta).join('')}</div>
   <section class="tarjeta insignias">
     <h2>Insignias</h2>
-    <div class="co">${insignia('CO', tengo >= total, 92)}<p><b>Colombia completa</b><br>Llena los ${fmt(total)} municipios y gana la insignia de oro.</p></div>
-    <div class="ins-lista">${[...deps].sort((a, b) => a.n.localeCompare(b.n, 'es')).map((d) => `<button class="ins-item" data-c="${d.c}" title="${esc(d.n)}">${insignia(d.c, d.tengo >= d.total, 46)}<small>${esc(d.n)}</small></button>`).join('')}</div>
+    <div class="co">${insignia('CO', tengo >= total, 84)}<p><b>Colombia completa</b><br>Llena los ${fmt(total)} municipios y gana la insignia de oro.</p></div>
+    <div class="ins-lista">${abiertos.map(item).join('')}${pronto.map(item).join('')}</div>
+    <p class="nota">Toca una insignia para entrar al departamento. Las tenues aún no tienen videos.</p>
   </section>
-  <h2>Próximamente</h2>
-  <div class="lista">${pronto.map(tarjeta).join('')}</div>
-  <p class="aviso">Tu álbum se guarda en este celular. Si borras los datos del navegador, se borra el álbum.<br>
-  <a href="../privacidad.html">Privacidad</a> · Pueblo a Pueblo</p>`;
-  vista.querySelectorAll('.lista [data-c], .ins-lista [data-c]').forEach((el) => el.addEventListener('click', () => { location.hash = 'd/' + el.dataset.c; }));
+  <p class="aviso">Sin cuenta, tu álbum se guarda en este celular.<br>
+  <a href="privacidad.html">Tratamiento de datos y privacidad</a> · Pueblo a Pueblo</p>`;
+  vista.querySelectorAll('.ins-lista [data-c]').forEach((el) => el.addEventListener('click', () => { location.hash = 'd/' + el.dataset.c; }));
   tipMapa(deps);
   pintarCuenta();
   pintarInstalar();
@@ -319,7 +314,7 @@ async function pintarCuenta() {
     el.innerHTML = `<section class="tarjeta cuenta"><div><b>Hola, ${esc(u.nombre || 'coleccionista')}</b><small>Sigue el recorrido de la chiva y colecciona cada pueblo.</small></div><button id="bSalir" class="btn-sec">Salir</button></section>`;
     $('#bSalir').addEventListener('click', async () => { if (!confirmar()) return; await Cuenta.salir(); localStorage.removeItem(CLAVE); router(); });
   } else {
-    el.innerHTML = `<section class="tarjeta cuenta"><div><b>Guarda tu álbum</b><small>Entra con tu cuenta de Google para no perder tus láminas si cambias de celular.</small></div><button id="bEntrar" class="btn-google"><span>G</span> Entrar con Google</button></section>`;
+    el.innerHTML = `<section class="tarjeta cuenta"><div><b>Guarda tu álbum</b><small>Entra con tu cuenta de Google para no perder tus láminas si cambias de celular.</small></div><button id="bEntrar" class="btn-google"><span>G</span> Entrar con Google</button><p class="acepto">Al entrar con Google autorizas el tratamiento de tu nombre y correo según la <a href="privacidad.html">política de datos</a>.</p></section>`;
     $('#bEntrar').addEventListener('click', () => Cuenta.entrar());
   }
 }
